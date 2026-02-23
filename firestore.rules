@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Users ─────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Functions only
+    }
+
+    // ─── Usernames ─────────────────────────────────────────────
+    match /usernames/{username} {
+      allow read: if true;
+      allow write: if false; // Functions only
+    }
+
+    // ─── Listings ──────────────────────────────────────────────
+    match /listings/{listingId} {
+      allow read: if true;
+      allow write: if false; // Functions only
+    }
+
+    // ─── Offers ────────────────────────────────────────────────
+    match /offers/{offerId} {
+      allow read: if request.auth != null &&
+        (resource.data.buyerId == request.auth.uid ||
+         resource.data.sellerId == request.auth.uid);
+      allow write: if false; // Functions only
+    }
+
+    // ─── Conversations ─────────────────────────────────────────
+    match /conversations/{conversationId} {
+      allow read: if request.auth != null &&
+        request.auth.uid in resource.data.participants;
+      allow write: if false; // Functions only
+
+      match /messages/{messageId} {
+        allow read: if request.auth != null &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        allow write: if false; // Functions only
+      }
+    }
+
+    // ─── Transactions ──────────────────────────────────────────
+    match /transactions/{transactionId} {
+      allow read: if request.auth != null &&
+        (resource.data.buyerId == request.auth.uid ||
+         resource.data.sellerId == request.auth.uid);
+      allow write: if false; // Functions only
+    }
+
+    // ─── Reviews ───────────────────────────────────────────────
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write: if false; // Functions only
+    }
+
+    // ─── Notifications ─────────────────────────────────────────
+    match /notifications/{notificationId} {
+      allow read: if request.auth != null &&
+        resource.data.userId == request.auth.uid;
+      allow write: if false; // Functions only
+    }
+
+    // ─── Notification Preferences ────────────────────────────
+    match /users/{userId}/notificationPreferences/{docId} {
+      allow read: if request.auth != null &&
+        request.auth.uid == userId;
+      allow write: if false; // Functions only
+    }
+
+    // ─── Saved Listings ────────────────────────────────────────
+    match /savedListings/{savedId} {
+      allow read: if request.auth != null &&
+        resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null &&
+        request.resource.data.userId == request.auth.uid &&
+        savedId == request.auth.uid + "_" + request.resource.data.listingId;
+      allow delete: if request.auth != null &&
+        resource.data.userId == request.auth.uid;
+    }
+  }
+}
